@@ -2,12 +2,16 @@ package kv
 
 import (
 	"fmt"
+	"maps"
 	"sort"
+	"strconv"
+	"sync"
 
-	"github.com/dheeraj-gurramkonda/simple-key-value-store/Store"
+	"github.com/dheeraj-gurramkonda/simple-key-value-store/store"
 )
 
 type Store struct {
+	mu sync.Mutex
 	data    map[string]string
 	maxSize int
 }
@@ -20,11 +24,15 @@ func NewStore(maxSize int) *Store {
 }
 
 func (s *Store) Len() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	return len(s.data)
 }
 
 func (s *Store) Keys() []string {
-	keys := make([]string, 0, s.Len())
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	keys := make([]string, 0, len(s.data))
 	for key := range s.data {
 		keys = append(keys, key)
 	}
@@ -33,6 +41,8 @@ func (s *Store) Keys() []string {
 }
 
 func (s *Store) Get(key string) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if key == "" {
 		return "", store.ErrEmptyKey
 	}
@@ -45,24 +55,49 @@ func (s *Store) Get(key string) (string, error) {
 }
 
 func (s *Store) Set(key, value string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if key == "" {
 		return store.ErrEmptyKey
 	}
-	if s.maxSize > 0 && s.Len() >= s.maxSize {
+	s.data[key] = value
+	if s.maxSize > 0 && len(s.data) > s.maxSize {
+		delete(s.data, key)
 		return fmt.Errorf("Set(%q): %w", key, store.ErrStoreFull)
 	}
-	s.data[key] = value
 	return nil
 }
 
 func (s *Store) Delete(key string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	delete(s.data, key)
 }
 
-// Yet to Implement
 func (s *Store) Incr(key string) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	if key == "" {
 		return 0, store.ErrEmptyKey
 	}
-	return 0, nil
+	_ , ok := s.data[key]
+	if !ok {
+		s.data[key] = "1"
+		return 1, nil
+	} else {
+		val, err := strconv.Atoi(s.data[key])
+		if err != nil {
+			return 0, store.ErrNotInteger
+		}
+		val++
+		s.data[key] = strconv.Itoa(val)
+		return val, nil
+	}
+}
+
+func (s *Store) Clone() *Store {
+	return &Store{
+		data: maps.Clone(s.data),
+		maxSize: s.maxSize,
+	}
 }

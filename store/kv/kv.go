@@ -16,6 +16,8 @@ type Store struct {
 	maxSize int
 }
 
+var _ store.Storer = (*Store)(nil)
+
 func NewStore(maxSize int) *Store {
 	return &Store{
 		data:    make(map[string]string),

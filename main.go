@@ -27,4 +27,7 @@ func main() {
 	got, _ := s.Get("pageviews")
 	fmt.Printf("expected: %d\n", hits)
 	fmt.Printf("got:      %s\n", got)
+
+	out, err := SetKeyWithEncryption(s, "greeting", "hello")
+	fmt.Println(out, err)
 }

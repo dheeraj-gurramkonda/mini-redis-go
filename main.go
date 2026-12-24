@@ -7,7 +7,7 @@ import (
 )
 
 func main() {
-	s := kv.NewStore(0)
+	s := NewLoggingMiddleware(kv.NewStore(0))
 
 	s.Set("pageviews", "0")
 

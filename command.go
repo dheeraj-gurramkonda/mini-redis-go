@@ -34,12 +34,12 @@ func RestoreOnBoot(s store.Storer, cmds []Command) {
 		})
 	}
 	go func() {
-			wg.Wait()
-			close(errs)
+		wg.Wait()
+		close(errs)
 	}()
 	for err := range errs {
 		if err != nil {
-			fmt.Printf("%v \n", err)
+			fmt.Printf("Error: %v\n", err)
 		}
 	}
 }

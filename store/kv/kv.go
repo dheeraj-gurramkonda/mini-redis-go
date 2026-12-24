@@ -11,7 +11,7 @@ import (
 )
 
 type Store struct {
-	mu sync.RWMutex
+	mu      sync.RWMutex
 	data    map[string]string
 	maxSize int
 }
@@ -82,7 +82,7 @@ func (s *Store) Incr(key string) (int, error) {
 	if key == "" {
 		return 0, store.ErrEmptyKey
 	}
-	_ , ok := s.data[key]
+	_, ok := s.data[key]
 	if !ok {
 		s.data[key] = "1"
 		return 1, nil
@@ -101,7 +101,7 @@ func (s *Store) Clone() *Store {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return &Store{
-		data: maps.Clone(s.data),
+		data:    maps.Clone(s.data),
 		maxSize: s.maxSize,
 	}
 }

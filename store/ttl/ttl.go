@@ -1,1 +1,81 @@
 package ttl
+
+import (
+	"fmt"
+	"sort"
+	"sync"
+	"time"
+
+	"github.com/dheeraj-gurramkonda/simple-key-value-store/store"
+)
+
+type ttlEntry struct {
+	value     string
+	expiresAt time.Time
+}
+
+type TTLStore struct {
+	mu sync.RWMutex
+	data map[string]ttlEntry
+	ttl  time.Duration
+}
+
+func NewTTLStore(ttl time.Duration) *TTLStore {
+	return &TTLStore{
+		data: make(map[string]ttlEntry),
+		ttl:  ttl,
+	}
+}
+
+func (t *TTLStore) Set(key, value string) error {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if key == "" {
+		return store.ErrEmptyKey
+	}
+	t.data[key] = ttlEntry{
+		value:     value,
+		expiresAt: time.Now().Add(t.ttl),
+	}
+	return nil
+}
+
+func (t *TTLStore) Get(key string) (string, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if key == "" {
+		return "", store.ErrEmptyKey
+	}
+	entry, ok := t.data[key]
+	if !ok {
+		return "", fmt.Errorf("Key : %v is not found", key)
+	}
+	if time.Now().After(entry.expiresAt) {
+		delete(t.data, key)
+		return "", fmt.Errorf("Key : %v has Expired", key)
+	}
+	return entry.value, nil
+}
+
+func (t *TTLStore) Delete(key string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	delete(t.data, key)
+}
+
+func (t *TTLStore) Len() int {
+	t.mu.RLock()
+	defer t.mu.RUnlock()
+	return len(t.data)
+}
+
+func (t *TTLStore) Keys() []string {
+	t.mu.RLock()
+	defer t.mu.RUnlock()
+	keys := make([]string, 0, len(t.data))
+	for key := range t.data {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	return keys
+}

@@ -15,7 +15,7 @@ type ttlEntry struct {
 }
 
 type TTLStore struct {
-	mu sync.RWMutex
+	mu   sync.RWMutex
 	data map[string]ttlEntry
 	ttl  time.Duration
 }

@@ -52,6 +52,7 @@ func (l *LoggingMiddleware) Set(key, value string) error {
 }
 
 func (l *LoggingMiddleware) Delete(key string) {
+	l.logger.Printf("DELETE %q", key)
 	l.inner.Delete(key)
 }
 

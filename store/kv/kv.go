@@ -82,24 +82,27 @@ func (s *Store) Incr(key string) (int, error) {
 	if key == "" {
 		return 0, store.ErrEmptyKey
 	}
-	_, ok := s.data[key]
-	if !ok {
+
+	if _, exists := s.data[key]; !exists {
+		if s.maxSize > 0 && len(s.data) >= s.maxSize {
+			return 0, fmt.Errorf("Incr(%q): %w", key, store.ErrStoreFull)
+		}
 		s.data[key] = "1"
 		return 1, nil
-	} else {
-		val, err := strconv.Atoi(s.data[key])
-		if err != nil {
-			return 0, store.ErrNotInteger
-		}
-		val++
-		s.data[key] = strconv.Itoa(val)
-		return val, nil
 	}
+
+	val, err := strconv.Atoi(s.data[key])
+	if err != nil {
+		return 0, store.ErrNotInteger
+	}
+	val++
+	s.data[key] = strconv.Itoa(val)
+	return val, nil
 }
 
 func (s *Store) Clone() *Store {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	s.mu.RLock()
+	defer s.mu.RUnlock()
 	return &Store{
 		data:    maps.Clone(s.data),
 		maxSize: s.maxSize,

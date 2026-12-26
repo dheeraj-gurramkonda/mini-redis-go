@@ -1,3 +1,3 @@
-module github.com/dheeraj-gurramkonda/simple-key-value-store
+module github.com/dheeraj-gurramkonda/mini-redis-go
 
 go 1.27.1

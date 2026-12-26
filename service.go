@@ -3,7 +3,7 @@ package main
 import (
 	"encoding/base64"
 
-	"github.com/dheeraj-gurramkonda/simple-key-value-store/store"
+	"github.com/dheeraj-gurramkonda/mini-redis-go/store"
 )
 
 func SetKeyWithEncryption(s store.Storer, key, val string) (string, error) {

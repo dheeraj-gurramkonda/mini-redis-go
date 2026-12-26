@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/dheeraj-gurramkonda/simple-key-value-store/store"
+	"github.com/dheeraj-gurramkonda/mini-redis-go/store"
 )
 
 type Command struct {

@@ -50,7 +50,7 @@ func (s *Store) Get(key string) (string, error) {
 	}
 	val, ok := s.data[key]
 	if !ok {
-		return "", fmt.Errorf("key %s does not exists", key)
+		return "", fmt.Errorf("Get(%q): %w", key, store.ErrKeyNotFound)
 	} else {
 		return val, nil
 	}

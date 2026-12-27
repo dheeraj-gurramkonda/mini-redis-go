@@ -48,11 +48,11 @@ func (t *TTLStore) Get(key string) (string, error) {
 	}
 	entry, ok := t.data[key]
 	if !ok {
-		return "", fmt.Errorf("Key : %v is not found", key)
+		return "", fmt.Errorf("Get(%q): %w", key, store.ErrKeyNotFound)
 	}
 	if time.Now().After(entry.expiresAt) {
 		delete(t.data, key)
-		return "", fmt.Errorf("Key : %v has Expired", key)
+		return "", fmt.Errorf("Get(%q): %w", key, store.ErrKeyNotFound)
 	}
 	return entry.value, nil
 }

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"sync"
 	"time"
@@ -32,7 +33,7 @@ func (m *MetricsMiddleware) Get(key string) (string, error) {
 	elapsed := time.Since(start)
 	m.mu.Lock()
 	m.getCalls++
-	if err != nil {
+	if errors.Is(err, store.ErrKeyNotFound) {
 		m.getMisses++
 	}
 	m.totalGetLatency += elapsed

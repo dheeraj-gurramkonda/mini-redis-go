@@ -14,7 +14,8 @@ type Storer interface {
 }
 
 var (
-	ErrEmptyKey   = errors.New("key is mandatory")
-	ErrStoreFull  = errors.New("store is full")
-	ErrNotInteger = errors.New("value is not an integer")
+	ErrEmptyKey    = errors.New("key is mandatory")
+	ErrStoreFull   = errors.New("store is full")
+	ErrNotInteger  = errors.New("value is not an integer")
+	ErrKeyNotFound = errors.New("key not found")
 )

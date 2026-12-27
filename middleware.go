@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"log"
 	"os"
 
@@ -24,10 +25,15 @@ func NewLoggingMiddleware(inner store.Storer) *LoggingMiddleware {
 func (l *LoggingMiddleware) Get(key string) (string, error) {
 	val, err := l.inner.Get(key)
 
-	if err != nil {
-		l.logger.Printf("GET %q -> miss (%v)", key, err)
-	} else {
+	switch {
+	case err == nil:
 		l.logger.Printf("GET %q -> hit", key)
+	case errors.Is(err, store.ErrKeyNotFound):
+		l.logger.Printf("GET %q -> miss (%v)", key, err)
+	case errors.Is(err, store.ErrEmptyKey):
+		l.logger.Printf("GET %q -> invalid key", key)
+	default:
+		l.logger.Printf("GET %q -> error (%v)", key, err)
 	}
 
 	return val, err

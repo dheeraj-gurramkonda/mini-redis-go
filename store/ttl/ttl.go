@@ -3,6 +3,7 @@ package ttl
 import (
 	"fmt"
 	"sort"
+	"strconv"
 	"sync"
 	"time"
 
@@ -19,6 +20,8 @@ type TTLStore struct {
 	data map[string]ttlEntry
 	ttl  time.Duration
 }
+
+var _ store.Storer = (*TTLStore)(nil)
 
 func NewTTLStore(ttl time.Duration) *TTLStore {
 	return &TTLStore{
@@ -78,4 +81,26 @@ func (t *TTLStore) Keys() []string {
 	}
 	sort.Strings(keys)
 	return keys
+}
+
+func (t *TTLStore) Incr(key string) (int, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if key == "" {
+		return 0, store.ErrEmptyKey
+	}
+	entry, ok := t.data[key]
+	if !ok || time.Now().After(entry.expiresAt) {
+		t.data[key] = ttlEntry{value: "1", expiresAt: time.Now().Add(t.ttl)}
+		return 1, nil
+	}
+
+	val, err := strconv.Atoi(entry.value)
+	if err != nil {
+		return 0, store.ErrNotInteger
+	}
+	val++
+	entry.value = strconv.Itoa(val)
+	t.data[key] = entry
+	return val, nil
 }

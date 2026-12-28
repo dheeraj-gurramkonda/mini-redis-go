@@ -16,6 +16,7 @@ func main() {
 	demoConcurrentRestore()
 	demoService()
 	demoTTL()
+	demoTTLAsStorer()
 }
 
 // section prints a heading so the output is easy to scan.
@@ -61,7 +62,7 @@ func demoBasicOps() {
 	check("Incr of an existing key still works on a full store (a: 1 -> 2)", err == nil && n == 2)
 
 	_, err = s.Get("nope")
-	check("Get of a missing key returns an error", err != nil)
+	check("Get of a missing key returns ErrKeyNotFound", errors.Is(err, store.ErrKeyNotFound))
 
 	_, err = s.Get("")
 	check("Get with an empty key returns ErrEmptyKey", errors.Is(err, store.ErrEmptyKey))
@@ -127,9 +128,7 @@ func demoService() {
 }
 
 // ---------------------------------------------------------------------------
-//  4. The TTL store: keys expire, and are removed lazily on Get.
-//     TTLStore has no Incr yet, so it is used directly (not as a Storer).
-//
+// 4. The TTL store on its own: keys expire, and are removed lazily on Get.
 // ---------------------------------------------------------------------------
 func demoTTL() {
 	section("4. TTL store (200ms lifetime)")
@@ -146,8 +145,52 @@ func demoTTL() {
 	check("expired key is still counted until someone asks for it (lazy eviction)", t.Len() == 1)
 
 	_, err = t.Get("session")
-	check("Get on an expired key returns an error", err != nil)
+	check("Get on an expired key returns ErrKeyNotFound", errors.Is(err, store.ErrKeyNotFound))
 	fmt.Println("  error text:", err)
 
 	check("that Get removed the key (len is now 0)", t.Len() == 0)
+}
+
+// ---------------------------------------------------------------------------
+//  5. TTLStore now has Incr, so it is a real Storer. The same RestoreOnBoot and
+//     middleware that worked with kv.Store work with it, with no other changes.
+//
+// ---------------------------------------------------------------------------
+func demoTTLAsStorer() {
+	section("5. TTLStore used as a Storer (RestoreOnBoot + metrics)")
+
+	// Compile-time proof, shown in the demo: this line only builds if
+	// *TTLStore has every method of the Storer interface.
+	var s store.Storer = ttl.NewTTLStore(time.Minute)
+	m := NewMetricsMiddleware(s)
+
+	const hits = 500
+	cmds := make([]Command, 0, hits+1)
+	for i := 0; i < hits; i++ {
+		cmds = append(cmds, Command{Op: "INCR", Key: "visits"})
+	}
+	cmds = append(cmds, Command{Op: "SET", Key: "greeting", Value: "hi"})
+
+	RestoreOnBoot(m, cmds)
+
+	got, _ := m.Get("visits")
+	check(fmt.Sprintf("500 concurrent INCRs on a TTLStore lost nothing (got %s)", got), got == fmt.Sprint(hits))
+
+	hi, err := m.Get("greeting")
+	check("SET through the same path works", err == nil && hi == "hi")
+
+	m.Report()
+
+	// An expired counter restarts at 1, like Redis. Incr does not extend life.
+	fmt.Println("  --- expiry through the wrapper (150ms lifetime) ---")
+	short := NewMetricsMiddleware(ttl.NewTTLStore(150 * time.Millisecond))
+
+	short.Incr("n")
+	two, _ := short.Incr("n")
+	check("counter reaches 2 before it expires", two == 2)
+
+	time.Sleep(250 * time.Millisecond)
+
+	again, err := short.Incr("n")
+	check("after expiry the counter restarts at 1 with no error", err == nil && again == 1)
 }
